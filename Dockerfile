@@ -19,6 +19,6 @@ COPY src src
 
 RUN cargo build --release
 
-FROM docker.io/debian:trixie-slim AS runtime
+FROM gcr.io/distroless/cc-debian13 AS runtime
 
 COPY --from=builder /app/target/release/checkpoint /app/target/release/checkpoint-controller /app/target/release/checkpoint-webhook /app/target/release/checkpoint-checker /usr/local/bin/
