@@ -7,7 +7,7 @@ on:
 
 jobs:
   release-chart:
-    runs-on: ubuntu-latest
+    runs-on: "runs-fleet/cpu=2/arch=amd64"
     permissions:
       id-token: write
       contents: read
@@ -17,7 +17,7 @@ jobs:
       with:
         aws-region: ap-northeast-1
         role-to-assume: arn:aws:iam::425927401566:role/github-actions-checkpoint
-    - uses: actions/checkout@v3
+    - uses: actions/checkout@v4
     - uses: azure/setup-helm@v3
       with:
          version: "3.12.1"

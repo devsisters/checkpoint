@@ -5,17 +5,17 @@ on:
 
 jobs:
   test:
-    runs-on: ubuntu-latest
+    runs-on: "runs-fleet/cpu=4/arch=amd64"
     steps:
-    - uses: actions/checkout@v3
+    - uses: actions/checkout@v4
     - uses: dtolnay/rust-toolchain@1.100.1
     - uses: Swatinem/rust-cache@v2
     - run: cargo test
 
   example-testcases:
-    runs-on: ubuntu-latest
+    runs-on: "runs-fleet/cpu=4/arch=amd64"
     steps:
-    - uses: actions/checkout@v3
+    - uses: actions/checkout@v4
     - uses: dtolnay/rust-toolchain@1.100.1
     - uses: Swatinem/rust-cache@v2
     - name: Run example testcases
