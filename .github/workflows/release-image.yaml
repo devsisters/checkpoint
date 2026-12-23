@@ -4,46 +4,130 @@ on:
   push:
     tags:
     - "v*"
+  pull_request:
+    paths:
+    - ".dockerignore"
+    - ".github/workflows/release-image.yaml"
+    - "Cargo.lock"
+    - "Cargo.toml"
+    - "Dockerfile"
+    - "src/**"
+
+env:
+  IMAGE: public.ecr.aws/devsisters/checkpoint
 
 jobs:
+  build-image:
+    strategy:
+      matrix:
+        arch: [amd64, arm64]
+    runs-on: "runs-fleet/cpu=8/arch=${{ matrix.arch }}"
+    permissions:
+      id-token: write
+      contents: read
+    env:
+      # Pull requests can write to the shared layer cache, so releases must not read it.
+      RUNS_FLEET_BUILD_CACHE: ${{ github.event_name == 'push' && 'off' || '' }}
+    steps:
+    - uses: actions/checkout@v4
+    - name: Set up Docker Buildx
+      uses: docker/setup-buildx-action@v4
+    - name: Docker meta
+      id: meta
+      uses: docker/metadata-action@v5
+      with:
+        images: ${{ env.IMAGE }}
+    - name: Build container image
+      uses: docker/build-push-action@v7
+      with:
+        context: .
+        load: true
+        platforms: linux/${{ matrix.arch }}
+        tags: checkpoint:test
+        labels: ${{ steps.meta.outputs.labels }}
+    - name: Run example testcases in the image
+      run: |
+        docker run --rm -v "$PWD/examples:/examples:ro" checkpoint:test \
+          checkpoint test $(find examples -type f -iname testcase.yaml -printf '/%p ')
+    - name: Configure AWS credentials
+      if: github.event_name == 'push'
+      uses: aws-actions/configure-aws-credentials@v4
+      with:
+        role-to-assume: arn:aws:iam::425927401566:role/github-actions-checkpoint
+        aws-region: us-east-1
+    - name: Login to AWS ECR
+      if: github.event_name == 'push'
+      uses: aws-actions/amazon-ecr-login@v2
+      with:
+        registry-type: public
+    - name: Push container image by digest
+      if: github.event_name == 'push'
+      id: push
+      uses: docker/build-push-action@v7
+      with:
+        context: .
+        platforms: linux/${{ matrix.arch }}
+        labels: ${{ steps.meta.outputs.labels }}
+        outputs: type=image,name=${{ env.IMAGE }},push-by-digest=true,name-canonical=true,push=true
+    - name: Export digest
+      if: github.event_name == 'push'
+      env:
+        DIGEST: ${{ steps.push.outputs.digest }}
+      run: |
+        mkdir -p "$RUNNER_TEMP/digests"
+        touch "$RUNNER_TEMP/digests/${DIGEST#sha256:}"
+    - name: Upload digest
+      if: github.event_name == 'push'
+      uses: actions/upload-artifact@v4
+      with:
+        name: digests-${{ matrix.arch }}
+        path: ${{ runner.temp }}/digests/*
+        if-no-files-found: error
+        retention-days: 1
+
   release-image:
-    runs-on: ubuntu-latest
+    if: github.event_name == 'push'
+    needs: build-image
+    runs-on: "runs-fleet/cpu=2/arch=amd64"
     permissions:
       id-token: write
       contents: read
     steps:
     - name: Set up Docker Buildx
-      uses: docker/setup-buildx-action@v2
+      uses: docker/setup-buildx-action@v4
     - name: Configure AWS credentials
       uses: aws-actions/configure-aws-credentials@v4
       with:
         role-to-assume: arn:aws:iam::425927401566:role/github-actions-checkpoint
         aws-region: us-east-1
-
     - name: Login to AWS ECR
-      uses: aws-actions/amazon-ecr-login@v1
-      id: ecr-login
+      uses: aws-actions/amazon-ecr-login@v2
       with:
         registry-type: public
     - name: Docker meta
       id: meta
-      uses: docker/metadata-action@v4
+      uses: docker/metadata-action@v5
       with:
-        images: |
-          ${{ steps.ecr-login.outputs.registry }}/devsisters/checkpoint
+        images: ${{ env.IMAGE }}
         tags: |
           type=semver,pattern={{version}}
           type=semver,pattern={{major}}.{{minor}}
           type=semver,pattern={{major}}
         flavor:
           latest=auto
-    - uses: actions/checkout@v3
-    - name: Build and push container image to AWS ECR
-      uses: docker/build-push-action@v4
+    - name: Download digests
+      uses: actions/download-artifact@v4
       with:
-        context: .
-        push: true
-        cache-to: type=gha,mode=max
-        cache-from: type=gha,mode=max
-        tags: ${{ steps.meta.outputs.tags }}
-        labels: ${{ steps.meta.outputs.labels }}
+        path: ${{ runner.temp }}/digests
+        pattern: digests-*
+        merge-multiple: true
+    - name: Create and push multi-arch manifest
+      working-directory: ${{ runner.temp }}/digests
+      run: |
+        docker buildx imagetools create \
+          $(jq -r '.tags | map("-t " + .) | join(" ")' <<< "$DOCKER_METADATA_OUTPUT_JSON") \
+          $(printf "$IMAGE@sha256:%s " *)
+    - name: Inspect image
+      env:
+        VERSION: ${{ steps.meta.outputs.version }}
+      run: docker buildx imagetools inspect "$IMAGE:$VERSION"

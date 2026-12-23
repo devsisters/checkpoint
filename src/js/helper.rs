@@ -1,6 +1,6 @@
 //! JS common helper functions
 
-use deno_core::op;
+use deno_core::op2;
 use json_patch::Patch;
 
 deno_core::extension!(
@@ -9,8 +9,8 @@ deno_core::extension!(
 );
 
 /// JS helper function to debug-print JS value with JSON format
-#[op]
-fn ops_print(v: serde_json::Value) {
+#[op2]
+fn ops_print(#[serde] v: serde_json::Value) {
     tracing::info!(
         "debug print fron JS code: {}",
         serde_json::to_string(&v).expect("failed to serialize JSON value"),
@@ -18,13 +18,15 @@ fn ops_print(v: serde_json::Value) {
 }
 
 /// JS helper function to generate jsonpatch with diff of two table
-#[op]
-fn ops_jsonpatch_diff(v1: serde_json::Value, v2: serde_json::Value) -> Patch {
+#[op2]
+#[serde]
+fn ops_jsonpatch_diff(#[serde] v1: serde_json::Value, #[serde] v2: serde_json::Value) -> Patch {
     json_patch::diff(&v1, &v2)
 }
 
 /// JS helper function to clone object as JSON value
-#[op]
-fn ops_json_clone(value: serde_json::Value) -> serde_json::Value {
+#[op2]
+#[serde]
+fn ops_json_clone(#[serde] value: serde_json::Value) -> serde_json::Value {
     value
 }
