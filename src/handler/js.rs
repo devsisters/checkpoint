@@ -21,7 +21,7 @@ where
     for<'a> T: serde::Deserialize<'a> + Send + 'static,
 {
     // Prepare JS runtime
-    let mut js_runtime = crate::js::prepare_js_runtime(vec![helper::checkpoint_rule::init_ops()])
+    let mut js_runtime = crate::js::prepare_js_runtime(vec![helper::checkpoint_rule::init()])
         .map_err(Error::PrepareJsRuntime)?;
 
     // Set context for kubeGet and kubeList
@@ -34,24 +34,24 @@ where
 
     // Prepare context
     js_runtime
-        .execute_script_static("<checkpoint>", include_str!("runtime.js"))
-        .map_err(Error::PrepareJsRuntime)?;
+        .execute_script("<checkpoint>", include_str!("runtime.js"))
+        .map_err(|error| Error::PrepareJsRuntime(error.into()))?;
 
     // Add additional context
     if !js_context.is_empty() {
         js_runtime
-            .execute_script("<checkpoint>", js_context.into())
-            .map_err(Error::PrepareJsRuntime)?;
+            .execute_script("<checkpoint>", js_context)
+            .map_err(|error| Error::PrepareJsRuntime(error.into()))?;
     }
 
     // Run code
     js_runtime
-        .execute_script("<checkpoint>", code.into())
-        .map_err(Error::EvalJs)?;
+        .execute_script("<checkpoint>", code)
+        .map_err(|error| Error::EvalJs(error.into()))?;
     js_runtime
-        .run_event_loop(false)
+        .run_event_loop(Default::default())
         .await
-        .map_err(Error::EvalJs)?;
+        .map_err(|error| Error::EvalJs(error.into()))?;
 
     // Get output
     eval::<T>(&mut js_runtime, "__checkpoint_get_context(\"output\")").map_err(Error::EvalJs)

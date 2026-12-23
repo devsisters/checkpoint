@@ -1,7 +1,8 @@
 //! JS helper functions for rules
 
 use anyhow::Context;
-use deno_core::op;
+use deno_core::op2;
+use deno_error::JsErrorBox;
 use k8s_openapi::api::authentication::v1::{TokenRequest, TokenRequestSpec};
 use kube::{
     api::ListParams,
@@ -15,6 +16,10 @@ use serde::Deserialize;
 use crate::types::rule::ServiceAccountInfo;
 
 deno_core::extension!(checkpoint_rule, ops = [ops_kube_get, ops_kube_list]);
+
+fn into_js_error(error: anyhow::Error) -> JsErrorBox {
+    JsErrorBox::generic(format!("{error:#}"))
+}
 
 /// Prepare Kubernetes client with specified ServiceAccount info in Rule spec
 async fn prepare_kube_client(
@@ -67,7 +72,7 @@ async fn prepare_kube_client(
 
     // Set auth info with token
     kube_config.auth_info = AuthInfo {
-        token: Some(secrecy::SecretString::new(token)),
+        token: Some(secrecy::SecretString::from(token)),
         ..Default::default()
     };
 
@@ -89,8 +94,19 @@ pub struct KubeGetArgument {
 }
 
 /// JS helper function to get a Kubernetes resource
-#[op]
+#[op2]
+#[serde]
 async fn ops_kube_get(
+    #[serde] serviceaccount_info: Option<ServiceAccountInfo>,
+    #[smi] timeout_seconds: Option<i32>,
+    #[serde] argument: KubeGetArgument,
+) -> Result<Option<DynamicObject>, JsErrorBox> {
+    kube_get(serviceaccount_info, timeout_seconds, argument)
+        .await
+        .map_err(into_js_error)
+}
+
+async fn kube_get(
     serviceaccount_info: Option<ServiceAccountInfo>,
     timeout_seconds: Option<i32>,
     KubeGetArgument {
@@ -158,8 +174,19 @@ pub struct KubeListArgumentListParams {
 }
 
 /// JS helper function to list Kubernetes resources
-#[op]
+#[op2]
+#[serde]
 async fn ops_kube_list(
+    #[serde] serviceaccount_info: Option<ServiceAccountInfo>,
+    #[smi] timeout_seconds: Option<i32>,
+    #[serde] argument: KubeListArgument,
+) -> Result<ObjectList<DynamicObject>, JsErrorBox> {
+    kube_list(serviceaccount_info, timeout_seconds, argument)
+        .await
+        .map_err(into_js_error)
+}
+
+async fn kube_list(
     serviceaccount_info: Option<ServiceAccountInfo>,
     timeout_seconds: Option<i32>,
     KubeListArgument {
@@ -177,7 +204,7 @@ async fn ops_kube_list(
             |KubeListArgumentListParams {
                  label_selector,
                  field_selector,
-                 timeout,
+                 timeout: _,
                  limit,
                  continue_token,
                  version_match,
@@ -185,7 +212,6 @@ async fn ops_kube_list(
              }| ListParams {
                 label_selector,
                 field_selector,
-                timeout,
                 limit,
                 continue_token,
                 version_match: version_match.map(|vm| match vm {
@@ -195,6 +221,7 @@ async fn ops_kube_list(
                     KubeListArgumentListParamsVersionMatch::Exact => kube::api::VersionMatch::Exact,
                 }),
                 resource_version,
+                ..Default::default()
             },
         )
         .unwrap_or_default();

@@ -1,4 +1,4 @@
-FROM lukemathwalker/cargo-chef:latest-rust-1.70.0 AS chef
+FROM lukemathwalker/cargo-chef:latest-rust-1.100.1-trixie AS chef
 WORKDIR app
 
 FROM chef AS planner
@@ -19,6 +19,6 @@ COPY src src
 
 RUN cargo build --release
 
-FROM docker.io/debian:stable-slim AS runtime
+FROM docker.io/debian:trixie-slim AS runtime
 
 COPY --from=builder /app/target/release/checkpoint /app/target/release/checkpoint-controller /app/target/release/checkpoint-webhook /app/target/release/checkpoint-checker /usr/local/bin/
