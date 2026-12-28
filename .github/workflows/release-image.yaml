@@ -25,9 +25,6 @@ jobs:
     permissions:
       id-token: write
       contents: read
-    env:
-      # Pull requests can write to the shared layer cache, so releases must not read it.
-      RUNS_FLEET_BUILD_CACHE: ${{ github.event_name == 'push' && 'off' || '' }}
     steps:
     - uses: actions/checkout@v4
     - name: Set up Docker Buildx
