@@ -5,10 +5,10 @@ on:
 
 jobs:
   crdgen:
-    runs-on: ubuntu-latest
+    runs-on: "runs-fleet/cpu=4/arch=amd64"
     steps:
-    - uses: actions/checkout@v3
-    - uses: dtolnay/rust-toolchain@1.71.1
+    - uses: actions/checkout@v4
+    - uses: dtolnay/rust-toolchain@1.100.1
     - uses: Swatinem/rust-cache@v2
     - name: Check crdgen diff
       run: cargo run --bin crdgen | diff helm/templates/crds/customresourcedefinition.yaml -

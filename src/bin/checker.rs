@@ -28,7 +28,7 @@ async fn main() -> Result<()> {
         prepare_js_runtime(resources).context("failed to prepare JavaScript runtime")?;
 
     js_runtime
-        .execute_script("<checkpoint>", config.code.into())
+        .execute_script("<checkpoint>", config.code)
         .context("failed to execute JavaScript code")?;
 
     let output: Option<HashMap<String, String>> =

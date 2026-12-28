@@ -7,7 +7,7 @@ use stopper::Stopper;
 use checkpoint::config::WebhookConfig;
 
 /// Generate future that awaits shutdown signal
-async fn shutdown_signal(axum_server_handle: axum_server::Handle, stopper: Stopper) {
+async fn shutdown_signal(axum_server_handle: axum_server::Handle<SocketAddr>, stopper: Stopper) {
     let ctrl_c = async {
         tokio::signal::ctrl_c()
             .await
@@ -42,8 +42,13 @@ async fn reload_config(config: WebhookConfig, tls_config: RustlsConfig) -> Resul
         .await
 }
 
+fn main() -> Result<()> {
+    checkpoint::js::init_platform();
+    run()
+}
+
 #[tokio::main]
-async fn main() -> Result<()> {
+async fn run() -> Result<()> {
     tracing_subscriber::fmt::init();
 
     let config = WebhookConfig::try_from_env()?;

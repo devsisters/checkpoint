@@ -58,7 +58,7 @@ async fn get_group_version_from_resource(
 #[derive(Serialize)]
 #[serde(untagged)]
 pub enum SingleOrList {
-    Single(Option<DynamicObject>),
+    Single(Box<Option<DynamicObject>>),
     List(Vec<DynamicObject>),
 }
 
@@ -90,7 +90,7 @@ pub async fn fetch_resources(
                         .get_opt(name)
                         .await
                         .context("failed to get Kubernetes object")?;
-                    SingleOrList::Single(object)
+                    SingleOrList::Single(Box::new(object))
                 } else {
                     let lp = if let Some(lp) = &resource.list_params {
                         ListParams {
@@ -123,7 +123,7 @@ pub fn prepare_js_runtime(resources: Vec<SingleOrList>) -> Result<JsRuntime> {
     set_context(&mut js_runtime, "resources", &resources)?;
 
     // Prepare context
-    js_runtime.execute_script_static("<checkpoint>", include_str!("checker/runtime.js"))?;
+    js_runtime.execute_script("<checkpoint>", include_str!("checker/runtime.js"))?;
 
     Ok(js_runtime)
 }

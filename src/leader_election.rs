@@ -2,10 +2,10 @@
 
 use std::time::Duration;
 
-use chrono::{Local, Utc};
 use k8s_openapi::{
     api::coordination::v1::{Lease as KubeLease, LeaseSpec as KubeLeaseSpec},
     apimachinery::pkg::apis::meta::v1::MicroTime,
+    jiff::{SignedDuration, Timestamp},
 };
 use kube::{
     api::{Api, ObjectMeta, Patch, PatchParams, PostParams},
@@ -169,8 +169,7 @@ impl Lease {
 }
 
 fn now() -> MicroTime {
-    let local_now = Local::now();
-    MicroTime(local_now.with_timezone(&Utc))
+    MicroTime(Timestamp::now())
 }
 
 fn lease_expired(lease: &KubeLease) -> bool {
@@ -181,17 +180,16 @@ fn lease_expired(lease: &KubeLease) -> bool {
         ..
     } = lease.spec.as_ref().unwrap();
 
-    let local_now = Local::now();
-    let utc_now = local_now.with_timezone(&Utc);
+    let now = Timestamp::now();
 
     let lease_duration =
-        chrono::Duration::seconds(*lease_duration_seconds.as_ref().unwrap() as i64);
+        SignedDuration::from_secs(*lease_duration_seconds.as_ref().unwrap() as i64);
     if let Some(MicroTime(time)) = renew_time {
-        let renew_expire = time.checked_add_signed(lease_duration).unwrap();
-        return utc_now.gt(&renew_expire);
+        let renew_expire = time.checked_add(lease_duration).unwrap();
+        return now.gt(&renew_expire);
     } else if let Some(MicroTime(time)) = acquire_time {
-        let acquire_expire = time.checked_add_signed(lease_duration).unwrap();
-        return utc_now.gt(&acquire_expire);
+        let acquire_expire = time.checked_add(lease_duration).unwrap();
+        return now.gt(&acquire_expire);
     }
 
     true

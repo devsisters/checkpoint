@@ -137,6 +137,8 @@ async fn controller_for_each<T, E1, E2>(
     res: Result<(ObjectRef<T>, Action), controller::Error<E1, E2>>,
 ) where
     T: Resource,
+    E1: std::error::Error + 'static,
+    E2: std::error::Error + 'static,
 {
     match res {
         Ok((object, _)) => tracing::info!(name = object.name, "reconciled"),

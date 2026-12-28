@@ -59,8 +59,13 @@ struct CaseResult {
     final_object: Option<DynamicObject>,
 }
 
+fn main() -> Result<()> {
+    checkpoint::js::init_platform();
+    run()
+}
+
 #[tokio::main]
-async fn main() -> Result<()> {
+async fn run() -> Result<()> {
     tracing_subscriber::fmt()
         .with_env_filter(
             tracing_subscriber::EnvFilter::builder()
@@ -500,7 +505,7 @@ async fn check_cronpolicy(cronpolicy: CronPolicy) -> Result<()> {
         .context("failed to prepare JavaScript runtime")?;
 
     js_runtime
-        .execute_script("<checkpoint>", cronpolicy.spec.code.into())
+        .execute_script("<checkpoint>", cronpolicy.spec.code)
         .context("failed to execute JavaScript code")?;
 
     let output: Option<HashMap<String, String>> =

@@ -50,22 +50,17 @@ async fn mutate_cronpolicy(
     let orig_cp = cp.clone();
 
     for resource in cp.spec.resources.iter_mut() {
-        if resource.group.is_some() && resource.version.is_some() {
+        if let (Some(group), Some(version)) = (&resource.group, &resource.version) {
             // The user specified group and version
             // Check the GVK actually exists
             let gvs = find_group_version_pairs_by_kind(&resource.kind, false, kube_client.clone())
                 .await
                 .map_err(Error::Kubernetes)?;
-            if !gvs
-                .into_iter()
-                .any(|(g, v)| Some(g) == resource.group && Some(v) == resource.version)
-            {
+            if !gvs.into_iter().any(|(g, v)| g == *group && v == *version) {
                 // It does not exists!
                 return Ok(resp.deny(format!(
                     "specified group, version, and kind (`{}`, `{}`, `{}`) do not exists",
-                    resource.group.as_ref().unwrap(),
-                    resource.version.as_ref().unwrap(),
-                    resource.kind
+                    group, version, resource.kind
                 )));
             }
         } else if resource.group.is_none() && resource.version.is_some() {

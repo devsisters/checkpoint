@@ -465,18 +465,8 @@ mod tests {
     async fn test_make_roles_and_clusterroles() {
         // Mock Kubernetes client
         // This client will not work
-        let kube_config = kube::Config {
-            cluster_url: "https://localhost:443".parse().unwrap(),
-            default_namespace: "default".to_string(),
-            root_cert: None,
-            connect_timeout: None,
-            read_timeout: None,
-            write_timeout: None,
-            accept_invalid_certs: true,
-            auth_info: Default::default(),
-            proxy_url: None,
-            tls_server_name: None,
-        };
+        let mut kube_config = kube::Config::new("https://localhost:443".parse().unwrap());
+        kube_config.accept_invalid_certs = true;
         let kube_client: kube::Client = kube_config.try_into().unwrap();
 
         let cp_name = "cron-policy-name".to_string();

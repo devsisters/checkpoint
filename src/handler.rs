@@ -27,8 +27,8 @@ pub fn create_app(kube_client: kube::Client) -> Router {
     let internal = internal::create_router();
 
     Router::new()
-        .route("/validate/:rule_name", routing::post(validate_handler))
-        .route("/mutate/:rule_name", routing::post(mutate_handler))
+        .route("/validate/{rule_name}", routing::post(validate_handler))
+        .route("/mutate/{rule_name}", routing::post(mutate_handler))
         .nest("/internal", internal)
         .with_state(app_state)
         .route("/ping", routing::get(ping))

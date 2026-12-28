@@ -15,7 +15,7 @@ static LABEL_PLACEHOLDER: &str = "CHECKPOINT_LABEL_PLACEHOLDER";
 static LABEL_REPLACE_TARGET: &str = "    {{- include \"checkpoint.labels\" . | nindent 4 }}";
 
 fn main() {
-    let mut crds = vec![
+    let mut crds = [
         ValidatingRule::crd(),
         MutatingRule::crd(),
         CronPolicy::crd(),

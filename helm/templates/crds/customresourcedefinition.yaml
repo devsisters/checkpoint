@@ -8,7 +8,6 @@ metadata:
 spec:
   group: checkpoint.devsisters.com
   names:
-    categories: []
     kind: ValidatingRule
     plural: validatingrules
     shortNames:
@@ -16,8 +15,7 @@ spec:
     singular: validatingrule
   scope: Cluster
   versions:
-  - additionalPrinterColumns: []
-    name: v1
+  - name: v1
     schema:
       openAPIV3Schema:
         description: Auto-generated derived type for ValidatingRuleSpec via `CustomResource`
@@ -31,10 +29,12 @@ spec:
                 description: |-
                   FailurePolicy for webhook configuration.
 
-                  FailurePolicy defines how unrecognized errors from the admission endpoint are handled - allowed values are Ignore or Fail. Defaults to Fail.
+                  FailurePolicy defines how unrecognized errors from the admission endpoint are handled - allowed values are Ignore or Fail.
+                  Defaults to Fail.
                 enum:
                 - Fail
                 - Ignore
+                - null
                 nullable: true
                 type: string
               namespaceSelector:
@@ -75,7 +75,8 @@ spec:
                 description: |-
                   ObjectRules for Rules field in webhook configuration.
 
-                  ObjectRules describes what operations on what resources/subresources the Rule cares about. Default to the empty LabelSelector, which matches everything.
+                  ObjectRules describes what operations on what resources/subresources the Rule cares about.
+                  Default to the empty LabelSelector, which matches everything.
                 items:
                   description: RuleWithOperations is a tuple of Operations and Resources. It is recommended to make sure that all the tuple expansions are valid.
                   properties:
@@ -116,7 +117,8 @@ spec:
                 description: |-
                   ObjectSelector for webhook configuration.
 
-                  ObjectSelector decides whether to run the Rule based on if the object has matching labels. Default to the empty LabelSelector, which matches everything.
+                  ObjectSelector decides whether to run the Rule based on if the object has matching labels.
+                  Default to the empty LabelSelector, which matches everything.
                 nullable: true
                 properties:
                   matchExpressions:
@@ -165,7 +167,8 @@ spec:
                 description: |-
                   TimeoutSeconds for webhook configuration..
 
-                  TimeoutSeconds specifies the timeout for this Rule. Default to 10 seconds.
+                  TimeoutSeconds specifies the timeout for this Rule.
+                  Default to 10 seconds.
                 format: int32
                 nullable: true
                 type: integer
@@ -194,7 +197,6 @@ metadata:
 spec:
   group: checkpoint.devsisters.com
   names:
-    categories: []
     kind: MutatingRule
     plural: mutatingrules
     shortNames:
@@ -202,8 +204,7 @@ spec:
     singular: mutatingrule
   scope: Cluster
   versions:
-  - additionalPrinterColumns: []
-    name: v1
+  - name: v1
     schema:
       openAPIV3Schema:
         description: Auto-generated derived type for MutatingRuleSpec via `CustomResource`
@@ -217,10 +218,12 @@ spec:
                 description: |-
                   FailurePolicy for webhook configuration.
 
-                  FailurePolicy defines how unrecognized errors from the admission endpoint are handled - allowed values are Ignore or Fail. Defaults to Fail.
+                  FailurePolicy defines how unrecognized errors from the admission endpoint are handled - allowed values are Ignore or Fail.
+                  Defaults to Fail.
                 enum:
                 - Fail
                 - Ignore
+                - null
                 nullable: true
                 type: string
               namespaceSelector:
@@ -261,7 +264,8 @@ spec:
                 description: |-
                   ObjectRules for Rules field in webhook configuration.
 
-                  ObjectRules describes what operations on what resources/subresources the Rule cares about. Default to the empty LabelSelector, which matches everything.
+                  ObjectRules describes what operations on what resources/subresources the Rule cares about.
+                  Default to the empty LabelSelector, which matches everything.
                 items:
                   description: RuleWithOperations is a tuple of Operations and Resources. It is recommended to make sure that all the tuple expansions are valid.
                   properties:
@@ -302,7 +306,8 @@ spec:
                 description: |-
                   ObjectSelector for webhook configuration.
 
-                  ObjectSelector decides whether to run the Rule based on if the object has matching labels. Default to the empty LabelSelector, which matches everything.
+                  ObjectSelector decides whether to run the Rule based on if the object has matching labels.
+                  Default to the empty LabelSelector, which matches everything.
                 nullable: true
                 properties:
                   matchExpressions:
@@ -351,7 +356,8 @@ spec:
                 description: |-
                   TimeoutSeconds for webhook configuration..
 
-                  TimeoutSeconds specifies the timeout for this Rule. Default to 10 seconds.
+                  TimeoutSeconds specifies the timeout for this Rule.
+                  Default to 10 seconds.
                 format: int32
                 nullable: true
                 type: integer
@@ -380,7 +386,6 @@ metadata:
 spec:
   group: checkpoint.devsisters.com
   names:
-    categories: []
     kind: CronPolicy
     plural: cronpolicies
     shortNames:
@@ -388,8 +393,7 @@ spec:
     singular: cronpolicy
   scope: Cluster
   versions:
-  - additionalPrinterColumns: []
-    name: v1
+  - name: v1
     schema:
       openAPIV3Schema:
         description: Auto-generated derived type for CronPolicySpec via `CustomResource`
@@ -412,7 +416,9 @@ spec:
                     nullable: true
                     properties:
                       message:
-                        description: Slack message template. Curly braces must be repeated (`{{` or `}}`) to distinguished from template variables
+                        description: |-
+                          Slack message template.
+                          Curly braces must be repeated (`{{` or `}}`) to distinguished from template variables
                         type: string
                       webhookUrl:
                         description: Slack incoming webhook URL to notify
@@ -427,7 +433,9 @@ spec:
                     nullable: true
                     properties:
                       body:
-                        description: Body template of the webhook. Curly braces must be repeated (`{{` or `}}`) to distinguished from template variables
+                        description: |-
+                          Body template of the webhook.
+                          Curly braces must be repeated (`{{` or `}}`) to distinguished from template variables
                         type: string
                       headers:
                         additionalProperties:
@@ -464,7 +472,9 @@ spec:
                   description: Specifier for the resources to check.
                   properties:
                     group:
-                      description: Optional API group the resources belong to. If omitted, checkpoint will try to find group with provided kind.
+                      description: |-
+                        Optional API group the resources belong to.
+                        If omitted, checkpoint will try to find group with provided kind.
                       nullable: true
                       type: string
                     kind:
@@ -496,7 +506,9 @@ spec:
                       nullable: true
                       type: string
                     version:
-                      description: Optional API version the resources belong to. If omitted, checkpoint will try to find latest version with provided kind.
+                      description: |-
+                        Optional API version the resources belong to.
+                        If omitted, checkpoint will try to find latest version with provided kind.
                       nullable: true
                       type: string
                   required:
